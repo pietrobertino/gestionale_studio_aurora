@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { supabase } from "../lib/supabase"
 
-export default function ClientTable({ page, setMaxPages }) {
+export default function ClientTable({ page, search, setMaxPages }) {
 
     const [clients, setClients] = useState([]);
 
@@ -9,12 +9,13 @@ export default function ClientTable({ page, setMaxPages }) {
     useEffect(() => {
         async function getClients() {
 
-            //eseguo il conto dei clienti per calcolare il numero massimo di pagine solo la prima volta
+            //eseguo il conto dei clienti per calcolare il numero massimo di pagine solo la prima volta (alla prima pagina)
             if (page === 0) {
 
                 const { data, count, error } = await supabase
                     .from('clients')
                     .select('*', { count: 'exact' })
+                    .or(`name.ilike.%${search}%, surname.ilike.%${search}%, email_address.ilike.%${search}%`) //ricerca
                     .order('created_at', { ascending: false })
                     .range(0, 29)
 
@@ -22,7 +23,7 @@ export default function ClientTable({ page, setMaxPages }) {
                     console.error('Errore nell\'estrazione dei dati:', error)
                     return
                 }
-                setMaxPages(Math.ceil(count / 30));
+                setMaxPages(count === 0 ? 1 : Math.ceil(count / 30));
                 setClients(data);
             }
 
@@ -31,6 +32,7 @@ export default function ClientTable({ page, setMaxPages }) {
                 const { data, error } = await supabase
                     .from('clients')
                     .select('*')
+                    .or(`name.ilike.%${search}%, surname.ilike.%${search}%, email_address.ilike.%${search}%`)
                     .order('created_at', { ascending: false })
                     .range(rangeStart, (rangeStart + 29))
 
@@ -44,19 +46,19 @@ export default function ClientTable({ page, setMaxPages }) {
 
         }
         getClients()
-    }, [page])
+    }, [page, search])
 
     //implementare altre chiamate per visualizzare più clienti
 
     return (
-        <table>
+        <table className=" text-start">
             <thead>
                 <tr>
-                    <th>Nome</th>
-                    <th>Cognome</th>
-                    <th>Email</th>
-                    <th>Telefono</th>
-                    <th>Data di registrazione</th>
+                    <th className=" pe-3">Nome</th>
+                    <th className=" pe-3">Cognome</th>
+                    <th className=" pe-3">Email</th>
+                    <th className=" pe-3">Telefono</th>
+                    <th className=" pe-3">Data di registrazione</th>
                 </tr>
             </thead>
             <tbody>
@@ -80,11 +82,11 @@ export default function ClientTable({ page, setMaxPages }) {
 
                     return (
                         <tr key={client.id}>
-                            <td>{client.name}</td>
-                            <td>{client.surname}</td>
-                            <td>{client.email_address}</td>
-                            <td>{client.phone_number}</td>
-                            <td>{date} {time}</td>
+                            <td className=" pe-3">{client.name}</td>
+                            <td className=" pe-3">{client.surname}</td>
+                            <td className=" pe-3">{client.email_address}</td>
+                            <td className=" pe-3">{client.phone_number}</td>
+                            <td className=" pe-3">{date} {time}</td>
                         </tr>
                     )
                 })}
