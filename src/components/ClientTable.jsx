@@ -17,24 +17,24 @@ export default function ClientTable({ page, search, setMaxPages }) {
                     .select('*', { count: 'exact' })
                     .or(`name.ilike.%${search}%, surname.ilike.%${search}%, email_address.ilike.%${search}%`) //ricerca
                     .order('created_at', { ascending: false })
-                    .range(0, 29)
+                    .range(0, 14)
 
                 if (error) {
                     console.error('Errore nell\'estrazione dei dati:', error)
                     return
                 }
-                setMaxPages(count === 0 ? 1 : Math.ceil(count / 30));
+                setMaxPages(count === 0 ? 1 : Math.ceil(count / 15));
                 setClients(data);
             }
 
             else {
-                const rangeStart = page * 30;
+                const rangeStart = page * 15;
                 const { data, error } = await supabase
                     .from('clients')
                     .select('*')
                     .or(`name.ilike.%${search}%, surname.ilike.%${search}%, email_address.ilike.%${search}%`)
                     .order('created_at', { ascending: false })
-                    .range(rangeStart, (rangeStart + 29))
+                    .range(rangeStart, (rangeStart + 14))
 
                 if (error) {
                     console.error('Errore nell\'estrazione dei dati:', error)
