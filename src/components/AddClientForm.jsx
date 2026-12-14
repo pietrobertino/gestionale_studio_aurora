@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase"
 import { z } from "zod";
 import { useClient } from "../contexts/ClientContext";
@@ -131,67 +131,136 @@ export default function AddClientForm() {
 
     }
 
+    //listener per la chiusura del popup
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                closeForm();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [closeForm]);
 
     return (
-        // stilizzarlo come un popup
-        <>
-            {
-                successMessage.show ?
-                    <>
-                        <h3>Dati {modifyClient ? 'aggiornati' : 'inseriti'} correttamente:</h3>
-                        <div className=" d-flex gap-3 justify-content-center">
-                            <span>
-                                Nome: {successMessage.data.name}
-                            </span>
-                            <span>
-                                Cognome: {successMessage.data.surname}
-                            </span>
-                            <span>
-                                Telefono: {successMessage.data.phone_number}
-                            </span>
-                            <span>
-                                Email: {successMessage.data.email_address}
-                            </span>
+        <div
+            className="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center p-3"
+            style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)', zIndex: 1050 }}
+            onClick={closeForm}
+        >
+            <div
+                className="bg-white rounded-3 shadow-lg p-4 w-100"
+                style={{ maxWidth: '500px' }}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+                    <h5 className="m-0 fw-bold">
+                        {modifyClient ? 'Modifica Cliente' : 'Nuovo Cliente'}
+                    </h5>
+                    <button
+                        type="button"
+                        className="btn-close"
+                        aria-label="Chiudi"
+                        onClick={closeForm}
+                    ></button>
+                </div>
+
+                {successMessage.show ? (
+                    <div className="text-center py-3">
+                        <h5 className="text-success mb-3">
+                            Dati {modifyClient ? 'aggiornati' : 'inseriti'} correttamente:
+                        </h5>
+                        <div className="d-flex flex-column gap-1 bg-light p-3 rounded text-start small">
+                            <span><strong>Nome:</strong> {successMessage.data.name}</span>
+                            <span><strong>Cognome:</strong> {successMessage.data.surname}</span>
+                            <span><strong>Telefono:</strong> {successMessage.data.phone_number}</span>
+                            <span><strong>Email:</strong> {successMessage.data.email_address}</span>
                         </div>
-                    </>
-                    :
-                    <>
-                        {
-                            dbError.error ?
-                                <div>
-                                    <h3 className=" text-danger">{dbError.message}</h3>
-                                    <button className=" btn btn-secondary" onClick={() => setDbError({ error: false, message: '' })}>Riprova</button>
-                                </div>
-                                :
-                                <form onSubmit={handleSubmit} className=" text-start">
-                                    <div className=" d-flex py-2 align-items-center gap-3 ">
-                                        <label className=" form-label flex-shrink-0" htmlFor="">Nome:</label>
-                                        <input className=" form-control flex-grow-0" minLength={2} required type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="Mario" />
-                                    </div>
-                                    <div className=" d-flex py-2 align-items-center gap-3 ">
-                                        <label className=" form-label flex-shrink-0" htmlFor="">Cognome:</label>
-                                        <input className=" form-control flex-grow-0" minLength={2} required type="text" value={formData.surname} onChange={e => setFormData({ ...formData, surname: e.target.value })} placeholder="Rossi" />
-                                    </div>
-                                    <div className=" d-flex py-2 align-items-center gap-3 ">
-                                        <label className=" form-label flex-shrink-0" htmlFor="">Numero di telefono:</label>
-                                        <input className=" form-control flex-grow-0" type="text" required value={formData.phone_number} onChange={e => setFormData({ ...formData, phone_number: e.target.value })} placeholder="+39 324 213 2139" />
-                                        {dataError.phone_number &&
-                                            <span className="text-danger">Numero di telefono non valido</span>
-                                        }
-                                    </div>
-                                    <div className=" d-flex py-2 align-items-center gap-3 ">
-                                        <label className=" form-label flex-shrink-0" htmlFor="">Indirizzo Email:</label>
-                                        <input className=" form-control flex-grow-0" type="email" required value={formData.email_address} onChange={e => setFormData({ ...formData, email_address: e.target.value })} placeholder="mario.rossi@gmail.com" />
-                                        {dataError.email_address &&
-                                            <span className="text-danger">Indirizzo email non valido</span>
-                                        }
-                                    </div>
-                                    <button type="submit" className="btn btn-info me-3">Inserisci</button>
-                                    <button type="button" className="btn btn-warning" onClick={closeForm}>Annulla</button>
-                                </form>
-                        }
-                    </>
-            }
-        </>
-    )
+                    </div>
+                ) : dbError.error ? (
+                    <div className="text-center py-3">
+                        <h5 className="text-danger mb-3">{dbError.message}</h5>
+                        <button
+                            className="btn btn-secondary"
+                            onClick={() => setDbError({ error: false, message: '' })}
+                        >
+                            Riprova
+                        </button>
+                    </div>
+                ) : (
+                    <form onSubmit={handleSubmit} className="text-start">
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Nome:</label>
+                            <input
+                                className="form-control"
+                                minLength={2}
+                                required
+                                type="text"
+                                value={formData.name}
+                                onChange={e => setFormData({ ...formData, name: e.target.value })}
+                                placeholder="Mario"
+                            />
+                        </div>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Cognome:</label>
+                            <input
+                                className="form-control"
+                                minLength={2}
+                                required
+                                type="text"
+                                value={formData.surname}
+                                onChange={e => setFormData({ ...formData, surname: e.target.value })}
+                                placeholder="Rossi"
+                            />
+                        </div>
+                        <div className="mb-3">
+                            <label className="form-label fw-semibold">Numero di telefono:</label>
+                            <input
+                                className="form-control"
+                                type="text"
+                                required
+                                value={formData.phone_number}
+                                onChange={e => setFormData({ ...formData, phone_number: e.target.value })}
+                                placeholder="+39 324 213 2139"
+                            />
+                            {dataError.phone_number && (
+                                <span className="text-danger small d-block mt-1">
+                                    Numero di telefono non valido
+                                </span>
+                            )}
+                        </div>
+                        <div className="mb-4">
+                            <label className="form-label fw-semibold">Indirizzo Email:</label>
+                            <input
+                                className="form-control"
+                                type="email"
+                                required
+                                value={formData.email_address}
+                                onChange={e => setFormData({ ...formData, email_address: e.target.value })}
+                                placeholder="mario.rossi@gmail.com"
+                            />
+                            {dataError.email_address && (
+                                <span className="text-danger small d-block mt-1">
+                                    Indirizzo email non valido
+                                </span>
+                            )}
+                        </div>
+                        <div className="d-flex justify-content-end gap-2 pt-2 border-top">
+                            <button type="button" className="btn btn-warning" onClick={closeForm}>
+                                Annulla
+                            </button>
+                            <button type="submit" className="btn btn-info">
+                                {modifyClient ? 'Salva' : 'Inserisci'}
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </div>
+        </div>
+    );
+
+
 }
+
+
