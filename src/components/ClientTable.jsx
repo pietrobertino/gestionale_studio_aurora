@@ -1,58 +1,32 @@
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { supabase } from "../lib/supabase"
-import { PencilFill } from "react-bootstrap-icons";
+import { PencilFill, Archive, ArchiveFill } from "react-bootstrap-icons";
 import { useClient } from "../contexts/ClientContext";
 
 export default function ClientTable() {
 
-    const { page, search, showForm, setMaxPages, setClientData, setShowForm, setModifyClient } = useClient();
+    const { page, search, archived, setClientData, setShowForm, setModifyClient, getClients, clients } = useClient();
 
-    const [clients, setClients] = useState([]);
-
-    //chiamata api al backend per ottenere la lista di tutti i clienti
     useEffect(() => {
-        async function getClients() {
-
-            //eseguo il conto dei clienti per calcolare il numero massimo di pagine solo la prima volta (alla prima pagina)
-            if (page === 1) {
-
-                const { data, count, error } = await supabase
-                    .from('clients')
-                    .select('*', { count: 'exact' })
-                    .or(`name.ilike.%${search}%, surname.ilike.%${search}%, email_address.ilike.%${search}%`) //ricerca
-                    .order('created_at', { ascending: false })
-                    .range(0, 14)
-
-                if (error) {
-                    console.error('Errore nell\'estrazione dei dati:', error)
-                    return
-                }
-                setMaxPages(count === 0 ? 1 : Math.ceil(count / 15));
-                setClients(data);
-            }
-
-            else {
-                const rangeStart = (page - 1) * 15;
-                const { data, error } = await supabase
-                    .from('clients')
-                    .select('*')
-                    .or(`name.ilike.%${search}%, surname.ilike.%${search}%, email_address.ilike.%${search}%`)
-                    .order('created_at', { ascending: false })
-                    .range(rangeStart, (rangeStart + 14))
-
-                if (error) {
-                    console.error('Errore nell\'estrazione dei dati:', error)
-                    return
-                }
-
-                setClients(data);
-            }
-
-        }
         getClients()
-    }, [page, search, showForm])
+    }, [page, search, archived])
 
-    //implementare altre chiamate per visualizzare più clienti
+    //funzione per archiviare o dearchiviare cliente e ricalcolare la tabella dei clienti
+    async function archiveClient(client) {
+        const { error } = await (
+            !archived ?
+                supabase.from('clients').update({ 'archived_at': new Date().toISOString() }).eq('id', client.id)
+                :
+                supabase.from('clients').update({ 'archived_at': null }).eq('id', client.id)
+        )
+
+        if (error) {
+            console.error('Errore nell\'aggiornamento dei dati:', error)
+            return
+        }
+
+        getClients()
+    }
 
     return (
         <table className=" text-start">
@@ -90,8 +64,9 @@ export default function ClientTable() {
                             <td className=" pe-3">{client.surname}</td>
                             <td className=" pe-3">{client.email_address}</td>
                             <td className=" pe-3">{client.phone_number}</td>
-                            <td className=" pe-3">{date} {time}</td>
-                            <td className=" pe-3 text-center"><button className="btn btn-secondary btn-sm" onClick={() => { setModifyClient(true); setShowForm(true); setClientData(client) }}><PencilFill /></button></td>
+                            <td className=" pe-5">{date} {time}</td>
+                            <td className=" pe-1 text-center"><button className="btn btn-primary btn-sm" onClick={() => { setModifyClient(true); setShowForm(true); setClientData(client) }}><PencilFill /></button></td>
+                            <td className=" pe-3 text-center"><button className={!archived ? "btn btn-warning btn-sm" : "btn btn-success btn-sm"} onClick={() => archiveClient(client)}><Archive /></button></td>
                         </tr>
                     )
                 })}

@@ -6,14 +6,17 @@ import { useClient } from "../contexts/ClientContext";
 
 export default function ClientsPage() {
 
-    const { setShowForm, updateSearchParams, page, maxPages, showForm } = useClient();
+    const { setShowForm, updateSearchParams, page, maxPages, showForm, archived } = useClient();
 
     return (
         <div className="p-5">
             <div className="d-flex  justify-content-between gap-5 align-items-center mb-3">
-                <h1 className=" flex-shrink-0">Elenco Clienti</h1>
+                <h1 className=" flex-shrink-0">{!archived ? 'Elenco Clienti' : 'Clienti archiviati'}</h1>
                 <ClientSearchBar />
-                <button className=" btn btn-info flex-shrink-0" onClick={() => setShowForm(true)}>Aggiungi dati cliente</button>
+                {!archived &&
+                    <button className=" btn btn-info flex-shrink-0" onClick={() => setShowForm(true)}>Aggiungi dati cliente</button>
+                }
+                <button className=" btn btn-primary flex-shrink-0" onClick={() => updateSearchParams('archived', !archived, false)}>{!archived ? 'Visualizza clienti archiviati' : 'Torna alla pagina clienti'}</button>
             </div>
             <ClientTable />
             <div className=" pt-3">
@@ -24,7 +27,7 @@ export default function ClientsPage() {
                 <button className="btn" onClick={() => updateSearchParams('page', page + 1, 1)} disabled={page === maxPages}><CaretRightFill /></button>
             </div>
             {
-                showForm &&
+                (showForm && !archived) &&
                 <AddClientForm />
             }
 

@@ -17,11 +17,12 @@ const contattoSchema = z.object({
 
 export default function AddClientForm() {
 
-    const { clientData, setShowForm, modifyClient, setModifyClient } = useClient();
+    const { clientData, setShowForm, modifyClient, setModifyClient, getClients } = useClient();
 
     const closeForm = () => {
         setModifyClient(false);
         setFormData(initialFormData);
+        getClients();
         setShowForm(false);
     }
 
