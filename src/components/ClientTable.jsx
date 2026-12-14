@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react"
 import { supabase } from "../lib/supabase"
+import { PencilFill } from "react-bootstrap-icons";
+import { useClient } from "../contexts/ClientContext";
 
-export default function ClientTable({ page, search, setMaxPages }) {
+export default function ClientTable() {
+
+    const { page, search, showForm, setMaxPages, setClientData, setShowForm, setModifyClient } = useClient();
 
     const [clients, setClients] = useState([]);
 
@@ -10,7 +14,7 @@ export default function ClientTable({ page, search, setMaxPages }) {
         async function getClients() {
 
             //eseguo il conto dei clienti per calcolare il numero massimo di pagine solo la prima volta (alla prima pagina)
-            if (page === 0) {
+            if (page === 1) {
 
                 const { data, count, error } = await supabase
                     .from('clients')
@@ -28,7 +32,7 @@ export default function ClientTable({ page, search, setMaxPages }) {
             }
 
             else {
-                const rangeStart = page * 15;
+                const rangeStart = (page - 1) * 15;
                 const { data, error } = await supabase
                     .from('clients')
                     .select('*')
@@ -46,7 +50,7 @@ export default function ClientTable({ page, search, setMaxPages }) {
 
         }
         getClients()
-    }, [page, search])
+    }, [page, search, showForm])
 
     //implementare altre chiamate per visualizzare più clienti
 
@@ -87,6 +91,7 @@ export default function ClientTable({ page, search, setMaxPages }) {
                             <td className=" pe-3">{client.email_address}</td>
                             <td className=" pe-3">{client.phone_number}</td>
                             <td className=" pe-3">{date} {time}</td>
+                            <td className=" pe-3 text-center"><button className="btn btn-secondary btn-sm" onClick={() => { setModifyClient(true); setShowForm(true); setClientData(client) }}><PencilFill /></button></td>
                         </tr>
                     )
                 })}

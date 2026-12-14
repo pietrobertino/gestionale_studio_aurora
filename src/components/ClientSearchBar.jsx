@@ -1,10 +1,8 @@
-import { useSearchParams } from "react-router-dom";
+import { useClient } from "../contexts/ClientContext";
 
-export default function ClientSearchBar({ updateSearchParams }) {
+export default function ClientSearchBar() {
 
-    const [searchParams, setSearchParams] = useSearchParams();
-
-    const search = searchParams.get('search') || '';
+    const { search, updateSearchParams } = useClient();
 
     return (
         <>
