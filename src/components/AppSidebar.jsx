@@ -4,7 +4,7 @@ import ClientSearchBar from "./ClientSearchBar";
 
 export default function AppSidebar() {
 
-    const { setModifyClient, setShowForm, updateSearchParams, archived } = useClient();
+    const { setModifyingClient, setShowForm, updateSearchParams, archived, toggleArchived } = useClient();
 
     const location = useLocation();
 
@@ -21,8 +21,8 @@ export default function AppSidebar() {
                     location.pathname === '/clients' &&
                     <>
                         <h5>Pagina clienti</h5>
-                        <button className=" border-0 p-0 bg-info-subtle text-decoration-none text-black" onClick={() => { updateSearchParams('archived', false, false); setModifyClient(false); setShowForm(true) }}>Aggiungi dati cliente</button>
-                        <button className=" border-0 p-0 bg-info-subtle text-decoration-none text-black" onClick={() => updateSearchParams('archived', !archived, false)}>{!archived ? 'Visualizza clienti archiviati' : 'Torna alla pagina clienti'}</button>
+                        <button className=" border-0 p-0 bg-info-subtle text-decoration-none text-black" onClick={() => { updateSearchParams('archived', false, false); setModifyingClient(false); setShowForm(true) }}>Aggiungi dati cliente</button>
+                        <button className=" border-0 p-0 bg-info-subtle text-decoration-none text-black" onClick={() => toggleArchived()}>{!archived ? 'Visualizza clienti archiviati' : 'Torna alla pagina clienti'}</button>
                         <div>
                             <span className=" text-black">Ricerca clienti:</span>
                             <ClientSearchBar />

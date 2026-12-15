@@ -1,32 +1,35 @@
 import { useEffect } from "react"
 import { supabase } from "../lib/supabase"
-import { PencilFill, Archive, ArchiveFill } from "react-bootstrap-icons";
+import { PencilFill, Archive, ArrowRightSquare } from "react-bootstrap-icons";
 import { useClient } from "../contexts/ClientContext";
+import { Link } from "react-router-dom";
+import AppLoader from "./AppLoader";
+import { toggleArchiveClient } from "../services/clientService";
 
 export default function ClientTable() {
 
-    const { page, search, archived, setClientData, setShowForm, setModifyClient, getClients, clients } = useClient();
+    const { page, search, archived, setClientData, setShowForm, setModifyingClient, loadClients, clients, clientsLoading } = useClient();
+
 
     useEffect(() => {
-        getClients()
+        loadClients()
     }, [page, search, archived])
+
+
 
     //funzione per archiviare o dearchiviare cliente e ricalcolare la tabella dei clienti
     async function archiveClient(client) {
-        const { error } = await (
-            !archived ?
-                supabase.from('clients').update({ 'archived_at': new Date().toISOString() }).eq('id', client.id)
-                :
-                supabase.from('clients').update({ 'archived_at': null }).eq('id', client.id)
-        )
 
-        if (error) {
-            console.error('Errore nell\'aggiornamento dei dati:', error)
-            return
+        try {
+            await toggleArchiveClient(client, archived)
+            loadClients()
         }
-
-        getClients()
+        catch (error) {
+            console.error('Errore nell\'aggiornamento dei dati:', error)
+        }
     }
+
+    if (clientsLoading) return <AppLoader />
 
     return (
         <table className=" text-start">
@@ -36,7 +39,7 @@ export default function ClientTable() {
                     <th className=" pe-3">Cognome</th>
                     <th className=" pe-3">Email</th>
                     <th className=" pe-3">Telefono</th>
-                    <th className=" pe-3">Data di registrazione</th>
+                    <th className=" pe-3">Data di {!archived ? 'registrazione' : 'archiviazione'}</th>
                 </tr>
             </thead>
             <tbody>
@@ -44,8 +47,8 @@ export default function ClientTable() {
                 {clients.map((client, i) => {
 
                     //converto le date in qualcosa di leggibile
-
-                    const dateObj = new Date(client.created_at);
+                    const dateColumn = archived ? 'archived_at' : 'created_at';
+                    const dateObj = new Date(client[dateColumn]);
 
                     const date = dateObj.toLocaleDateString('it-IT', {
                         day: '2-digit',
@@ -65,8 +68,9 @@ export default function ClientTable() {
                             <td className=" pe-3">{client.email_address}</td>
                             <td className=" pe-3">{client.phone_number}</td>
                             <td className=" pe-5">{date} {time}</td>
-                            <td className=" pe-1 text-center"><button className="btn btn-primary btn-sm" onClick={() => { setModifyClient(true); setShowForm(true); setClientData(client) }}><PencilFill /></button></td>
-                            <td className=" pe-3 text-center"><button className={!archived ? "btn btn-warning btn-sm" : "btn btn-success btn-sm"} onClick={() => archiveClient(client)}><Archive /></button></td>
+                            <td className=" pe-1 text-center"><button className="btn btn-primary btn-sm" onClick={() => { setModifyingClient(true); setShowForm(true); setClientData(client) }}><PencilFill /></button></td>
+                            <td className=" pe-1 text-center"><button className={!archived ? "btn btn-warning btn-sm" : "btn btn-success btn-sm"} onClick={() => archiveClient(client)}><Archive /></button></td>
+                            <td className=" pe-3 text-center"><Link to={`/clients/${client.id}`} className='btn btn-info btn-sm' ><ArrowRightSquare /></Link></td>
                         </tr>
                     )
                 })}

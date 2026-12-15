@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase"
 import { z } from "zod";
 import { useClient } from "../contexts/ClientContext";
+import { storeClient, modifyClient } from "../services/clientService";
 
 
 //check formato email e numero di telefono
@@ -17,12 +17,11 @@ const contattoSchema = z.object({
 
 export default function AddClientForm() {
 
-    const { clientData, setShowForm, modifyClient, setModifyClient, getClients } = useClient();
+    const { clientData, setShowForm, modifyingClient, setModifyingClient, loadClients } = useClient();
 
     const closeForm = () => {
-        setModifyClient(false);
+        setModifyingClient(false);
         setFormData(initialFormData);
-        getClients();
         setShowForm(false);
     }
 
@@ -33,7 +32,7 @@ export default function AddClientForm() {
         phone_number: ''
     }
 
-    const [formData, setFormData] = useState(modifyClient ? clientData : initialFormData);
+    const [formData, setFormData] = useState(modifyingClient ? clientData : initialFormData);
 
     const [successMessage, setSuccessMessage] = useState({ show: false, data: {} });
 
@@ -43,17 +42,19 @@ export default function AddClientForm() {
     //variabile per gestire errore nell'insert o nell'update
     const [dbError, setDbError] = useState({ error: false, message: '' });
 
-    //funzione per inserire i dati nel database
-    const insertClient = async (insertData) => {
-        const { error } = await supabase
-            .from('clients')
-            .insert([
-                { 'name': insertData.name, 'surname': insertData.surname, 'phone_number': insertData.phone_number, 'email_address': insertData.email_address }
-            ])
-            .select()
+    //fuzione per aggiungere un cliente oppure modificarlo e leggere gli errori
+    async function runQuery(client) {
+        try {
+            const storedData = await modifyingClient ? modifyClient(client) : storeClient(client);
 
-        if (error) {
-
+            //solo se non c'è stato errore nell'inserimento azzero il form e lo chiudo, e mostro il messaggio di successo
+            setSuccessMessage({ show: true, data: storedData });
+            loadClients();
+            setTimeout(() => {
+                closeForm();
+            }, 3000)
+        }
+        catch (error) {
             if (error.message.includes('telefono_formato_valido')) {
                 setDbError({ error: true, message: 'Il formato del numero di telefono inserito non è valido' });
             } else if (error.message.includes('email_formato_valido')) {
@@ -65,43 +66,10 @@ export default function AddClientForm() {
                 } else setDbError({ error: true, message: 'Il numero di telefono inserito è già presente nel database' });
             }
             else setDbError({ error: true, message: 'Errore nell\'inserimento dei dati' })
-            return;
         }
-
-        //solo se non c'è stato errore nell'inserimento azzero il form e lo chiudo, e mostro il messaggio di successo
-        setSuccessMessage({ show: true, data: formData });
-        setTimeout(() => {
-            closeForm();
-        }, 3000)
     }
 
-    //funzione per modificare i dati del cliente
-    const updateClient = async (updateData) => {
-        console.log(updateData)
-        const { error } = await supabase
-            .from('clients')
-            .update(
-                { 'name': updateData.name, 'surname': updateData.surname, 'phone_number': updateData.phone_number, 'email_address': updateData.email_address }
-            )
-            .eq('id', updateData.id)
 
-        if (error) {
-
-            if (error.message.includes('telefono_formato_valido')) {
-                setDbError({ error: true, message: 'Il formato del numero di telefono inserito non è valido' });
-            } else if (error.message.includes('email_formato_valido')) {
-                setDbError({ error: true, message: 'Il formato dell\'indirizzo email inserito non è valido' });
-            }
-            else setDbError({ error: true, message: 'Errore nell\'inserimento dei dati' })
-            return;
-        }
-
-        //solo se non c'è stato errore nell'inserimento azzero il form e lo chiudo, e mostro il messaggio di successo
-        setSuccessMessage({ show: true, data: formData });
-        setTimeout(() => {
-            closeForm();
-        }, 3000)
-    }
 
     function handleSubmit(e) {
         e.preventDefault();
@@ -115,19 +83,12 @@ export default function AddClientForm() {
             return; // Blocca l'invio e non chiama Supabase
         }
         //provo l'inserimento/ aggiornamento dei dati
-        modifyClient ?
 
-            updateClient({
-                ...formData,
-                email_address: check.data.email_address,
-                phone_number: check.data.phone_number
-            })
-            :
-            insertClient({
-                ...formData,
-                email_address: check.data.email_address,
-                phone_number: check.data.phone_number
-            });
+        runQuery({
+            ...formData,
+            email_address: check.data.email_address,
+            phone_number: check.data.phone_number
+        });
 
     }
 
@@ -156,7 +117,7 @@ export default function AddClientForm() {
             >
                 <div className="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
                     <h5 className="m-0 fw-bold">
-                        {modifyClient ? 'Modifica Cliente' : 'Nuovo Cliente'}
+                        {modifyingClient ? 'Modifica Cliente' : 'Nuovo Cliente'}
                     </h5>
                     <button
                         type="button"
@@ -169,7 +130,7 @@ export default function AddClientForm() {
                 {successMessage.show ? (
                     <div className="text-center py-3">
                         <h5 className="text-success mb-3">
-                            Dati {modifyClient ? 'aggiornati' : 'inseriti'} correttamente:
+                            Dati {modifyingClient ? 'aggiornati' : 'inseriti'} correttamente:
                         </h5>
                         <div className="d-flex flex-column gap-1 bg-light p-3 rounded text-start small">
                             <span><strong>Nome:</strong> {successMessage.data.name}</span>
@@ -251,7 +212,7 @@ export default function AddClientForm() {
                                 Annulla
                             </button>
                             <button type="submit" className="btn btn-info">
-                                {modifyClient ? 'Salva' : 'Inserisci'}
+                                {modifyingClient ? 'Salva' : 'Inserisci'}
                             </button>
                         </div>
                     </form>
