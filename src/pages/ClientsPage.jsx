@@ -20,11 +20,11 @@ export default function ClientsPage() {
             </div>
             <ClientTable />
             <div className=" pt-3">
-                <button className="btn" onClick={() => updateSearchParams('page', page - 1, 1)} disabled={page === 1}><CaretLeftFill /></button>
+                <button className="btn" onClick={() => updateSearchParams({ page: { value: page - 1, defaultValue: 1 } })} disabled={page === 1}><CaretLeftFill /></button>
                 <span className=" p-2">
                     {page}
                 </span>
-                <button className="btn" onClick={() => updateSearchParams('page', page + 1, 1)} disabled={page === maxPages}><CaretRightFill /></button>
+                <button className="btn" onClick={() => updateSearchParams({ page: { value: page + 1, defaultValue: 1 } })} disabled={page === maxPages}><CaretRightFill /></button>
             </div>
             {
                 (showForm && !archived) &&

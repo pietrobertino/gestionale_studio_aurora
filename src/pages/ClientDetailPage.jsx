@@ -1,18 +1,19 @@
 import { ArrowLeft } from "react-bootstrap-icons";
-import { useParams, Link } from "react-router-dom"
+import { useParams, useNavigate } from "react-router-dom"
+import ClientNotesList from "../components/ClientNotesList";
 
 export default function ClientDetailPage() {
 
     const { clientId } = useParams();
 
-    //api call per ottenere tutti i dettagli del cliente (appuntamenti associati e annotazioni associate, oltre che collaboratori associati con ognuna delle due)
+    const navigate = useNavigate();
 
-    //api call per ottenere le informazioni 
+
 
     return (
         <>
             <div className=" text-start position-absolute ps-3">
-                <Link className=" text-black" to={'/clients'}><ArrowLeft /></Link>
+                <button className="btn btn-secondary-subtle" onClick={() => navigate(-1)}><ArrowLeft /></button>
             </div>
             <h1>Nome cliente</h1>
             <div className=" d-flex align-items-start justify-content-around mt-3">
@@ -21,6 +22,7 @@ export default function ClientDetailPage() {
                 </section>
                 <section>
                     <h3>Annotazioni</h3>
+                    <ClientNotesList clientId={clientId} />
                 </section>
             </div>
         </>
